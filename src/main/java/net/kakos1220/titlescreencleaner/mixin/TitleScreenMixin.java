@@ -1,15 +1,18 @@
 package net.kakos1220.titlescreencleaner.mixin;
 
+import com.google.common.base.Predicates;
 import com.mojang.realmsclient.gui.screens.RealmsNotificationsScreen;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.kakos1220.titlescreencleaner.TitleScreenCleaner;
 import net.minecraft.client.gui.components.*;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.friends.FriendsOverlayScreen;
 import net.minecraft.client.gui.screens.options.OnlineOptionsScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
+import net.minecraft.client.gui.screens.reporting.DraftIconButton;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
@@ -62,7 +65,9 @@ public class TitleScreenMixin extends Screen {
         this.friends = this.addRenderableWidget(
                 CommonButtons.friends(
                         buttonWidth,
-                        button -> OnlineOptionsScreen.confirmFriendsListEnabled(this.minecraft, () -> this.minecraft.gui.setScreen(new FriendsOverlayScreen(this)), this),
+                        button -> OnlineOptionsScreen.confirmFriendsListEnabled(
+                                this.minecraft, () -> this.minecraft.gui.setScreen(new FriendsOverlayScreen(this.minecraft, this)), this
+                        ),
                         !this.minecraft.isDemo()
                 )
         );
@@ -79,10 +84,16 @@ public class TitleScreenMixin extends Screen {
         );
 
         this.addRenderableWidget(
-                Button.builder(Component.translatable("menu.quit"),
-                                button -> this.minecraft.stop())
-                        .bounds(this.width / 2 + totalWidth / 2 + 4, topPos, 100 - (totalWidth / 2 + 4), 20)
-                        .build()
+                new DraftIconButton(
+                        this.width / 2 + totalWidth / 2 + 4,
+                        topPos,
+                        100 - (totalWidth / 2 + 4),
+                        20,
+                        Component.translatable("menu.quit"),
+                        var1x -> this.minecraft.getReportingContext().draftReportHandled(this.minecraft, this, this.minecraft::stop, true),
+                        PauseScreen.DRAFT_REPORT_TOOLTIP,
+                        Predicates.alwaysTrue()
+                )
         );
 
 
@@ -105,7 +116,7 @@ public class TitleScreenMixin extends Screen {
     }
 
     @Inject(
-            method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V",
+            method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V",
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;text(Lnet/minecraft/client/gui/Font;Ljava/lang/String;III)V"
